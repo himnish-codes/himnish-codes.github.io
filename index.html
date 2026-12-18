@@ -455,6 +455,11 @@
             margin-top: 12px;
             font-size: 0.8rem;
             color: #64748b;
+            display: none;
+        }
+
+        .qr-hint.visible {
+            display: block;
         }
 
         @media (max-width: 520px) {
@@ -498,8 +503,8 @@
     </section>
 
     <!-- ==================== DETAIL MODAL ==================== -->
-    <div class="modal-overlay" id="modalOverlay">
-        <div class="modal-box">
+    <div class="modal-overlay" id="modalOverlay" aria-hidden="true">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
             <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
             <div class="modal-header">
                 <h3 id="modalTitle"></h3>
@@ -510,7 +515,7 @@
                 <img id="modalImg" src="" alt="">
             </div>
             <p class="modal-desc" id="modalDesc"></p>
-            <p class="qr-hint">Tip: You can scan the QR code directly on the certificate image to verify authenticity.</p>
+            <p class="qr-hint" id="qrHint">Tip: You can scan the QR code on eligible certificates to verify authenticity.</p>
         </div>
     </div>
 
@@ -660,6 +665,7 @@
         const modalTabs = document.getElementById('modalTabs');
         const modalImg = document.getElementById('modalImg');
         const modalDesc = document.getElementById('modalDesc');
+        const qrHint = document.getElementById('qrHint');
 
         let activeFilter = 'all';
 
@@ -699,7 +705,11 @@
             });
 
             if (filtered.length === 0) {
-                gallery.innerHTML = `<div class="empty-state">No trophies match "${query}".</div>`;
+                gallery.innerHTML = '';
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.textContent = `No trophies match "${query}".`;
+                gallery.appendChild(empty);
                 return;
             }
 
@@ -736,6 +746,7 @@
             modalDesc.textContent = trophy.description;
             modalImg.src = trophy.docs[0].src;
             modalImg.alt = `${trophy.title} - ${trophy.docs[0].label}`;
+            qrHint.classList.toggle('visible', trophy.category === 'tech');
 
             modalTabs.innerHTML = '';
             if (trophy.docs.length > 1) {
@@ -754,11 +765,14 @@
             }
 
             modalOverlay.classList.add('open');
+            modalOverlay.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
         }
 
         function closeModal() {
             modalOverlay.classList.remove('open');
+            modalOverlay.setAttribute('aria-hidden', 'true');
+            modalImg.src = '';
             document.body.style.overflow = '';
         }
 
@@ -767,7 +781,7 @@
             if (e.target === modalOverlay) closeModal();
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModal();
+            if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
         });
 
         // ==================== FILTER & SEARCH ====================
